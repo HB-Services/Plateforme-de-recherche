@@ -1,0 +1,13 @@
+{
+  "name": "early-era-search-24-7",
+  "version": "2.0.0",
+  "description": "Continuous 24/7 search tool with Upstash Redis & Vercel",
+  "main": "api/worker.js",
+  "scripts": {
+    "start": "node api/worker.js"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.34.3",
+    "crypto-js": "^4.2.0"
+  }
+}
