@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> - EARLY ERA BIG LIST</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#020617;color:#E2E8F0;font-family:Tahoma,Arial,sans-serif;padding:14px}
+  .lang-bar{display:flex;gap:6px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+  .lang-bar button{background:transparent;border:1px solid #334155;color:#CBD5E1;padding:6px 14px;border-radius:100px;font-size:12px;cursor:pointer;font-weight:600}
+  .lang-bar button.active{background:#1E3A8A;color:#fff}
+  .top{text-align:center;padding:4px 0 14px}
+  .badge{display:inline-block;background:#1E3A8A;color:#BFDBFE;padding:6px 14px;border-radius:100px;font-size:11px;font-weight:bold}
+  .top h1{font-size:25px;margin:12px 0 5px;color:#fff}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:6px 0 12px}
+  .card{background:#0F172A;border:1px solid #1E3A8A;border-radius:12px;padding:12px 6px;text-align:center}
+  .card b{display:block;font-size:18px;margin-top:5px;color:#fff}
+  .main{background:#0F172A;border:1px solid #1E3A8A;border-radius:14px;padding:16px}
+  .row{margin-bottom:14px}
+  .label{color:#93C5FD;font-size:12px;margin-bottom:7px;font-weight:bold;display:flex;justify-content:space-between}
+  .value{font-family:monospace;font-size:12.5px;word-break:break-all;line-height:1.7;direction:ltr;text-align:left;background:#020617;border:1px solid #1E293B;border-radius:9px;padding:9px 10px;min-height:38px}
+  .priv{color:#FBBF24} .wif{color:#C084FC} .addr{color:#34D399} .seg{color:#93C5FD}
+  .progress{height:5px;background:#1E293B;border-radius:10px;overflow:hidden;margin:14px 0 9px}
+  .progress div{height:100%;width:0%;background:#DC2626}
+  .status{text-align:center;font-weight:900;font-size:14px;color:#F87171}
+  .status.found{color:#34D399}
+  .btn{width:100%;border:0;padding:10px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer}
+  .btn-start{background:#DC2626;color:#fff;margin:12px 0 7px}
+  .btn-start.running{background:#15803D}
+  .btn-test{background:#EAB308;color:#000;margin:0 0 7px}
+  .btn-reset{background:transparent;border:1px solid #334155 !important;color:#CBD5E1}
+  .btn-copy{background:#1E3A8A;color:#fff;border:0;padding:4px 11px;border-radius:100px;font-size:11px;cursor:pointer}
+  .btn-export{background:#15803D;color:#fff;margin-top:8px}
+  .btn-import{background:#1E3A8A;color:#fff;margin-top:8px}
+  .list{background:#0F172A;border:1px solid #1E3A8A;border-radius:14px;padding:15px;margin-top:12px}
+  .found-box{background:#052e16;border:1px solid #15803D;border-radius:14px;padding:15px;margin-top:12px;display:none}
+  .found-item{font-family:monospace;font-size:11px;word-break:break-all;line-height:1.8;color:#fff;background:#020617;border:1px solid #15803D;border-radius:8px;padding:10px;margin-bottom:8px;direction:ltr}
+  .s-addr{font-family:monospace;font-size:11px;color:#BFDBFE;word-break:break-all;line-height:1.8;display:block;direction:ltr}
+  .s-addr.bad{color:#F87171;text-decoration:line-through}
+  textarea{width:100%;height:140px;background:#020617;color:#E2E8F0;border:1px solid #1E293B;border-radius:9px;padding:10px;font-family:monospace;font-size:11px;direction:ltr}
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#15803D;color:#fff;padding:10px 18px;border-radius:100px;font-size:13px;font-weight:700;opacity:0;transition:.3s;z-index:999}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="lang-bar">
+  <button class="active" onclick="setLang('fr',this)">Français</button>
+  <button onclick="setLang('en',this)">English</button>
+  <button onclick="setLang('es',this)">Español</button>
+  <button onclick="setLang('ar',this)">العربية</button>
+</div>
+<div class="top">
+  <span class="badge" id="t-badge"></span>
+  <h1></h1>
+  <p id="t-subtitle"></p>
+  <p id="libStatus" style="font-size:11px;color:#FBBF24;margin-top:6px">Chargement...</p>
+  <p id="validStatus" style="font-size:11px;color:#34D399;margin-top:4px"></p>
+</div>
+<div class="grid">
+  <div class="card"><span id="t-time">Temps</span><b id="time">0s</b></div>
+  <div class="card"><span id="t-per">Par Seconde</span><b id="perSec">0</b></div>
+  <div class="card"><span id="t-tries">Tentatives</span><b id="tries">0</b></div>
+</div>
+<div class="found-box" id="foundBox">
+  <h3 id="t-found-title">🎉 TROUVE - 0</h3>
+  <div id="foundList"></div>
+  <button class="btn btn-export" id="t-export" onclick="exportFound()">📋 Copier Toutes les Resultats</button>
+  <p style="font-size:11px;color:#94A3B8;margin-top:8px" id="t-found-note">Enregistre + Alerte sonore + Continue. Ne s'efface que sur Reset + Confirmer.</p>
+</div>
+<div class="main">
+  <div class="row"><div class="label"><span id="t-priv">Cle Privee - Private Key (HEX)</span></div><div class="value priv" id="priv">--</div></div>
+  <div class="row"><div class="label"><span id="t-wif">Cle Privee - WIF</span> <button class="btn-copy" id="t-copy" onclick="copyWif()">Copier</button></div><div class="value wif" id="wif">--</div></div>
+  <div class="row"><div class="label"><span id="t-addr">Adresse Legacy - Electrum (1...)</span></div><div class="value addr" id="addr">--</div></div>
+  <div class="row"><div class="label"><span id="t-segwit">Adresse SegWit - bc1q...</span></div><div class="value seg" id="segwit">--</div></div>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="status" id="result">En attente</div>
+</div>
+<button class="btn btn-start" id="btn" onclick="toggle()">Lancer la Recherche</button>
+<button class="btn btn-test" id="btnTest" onclick="testFacile()">🧪 TEST - Priv=1</button>
+<button class="btn btn-reset" id="t-reset" onclick="resetAll()">Reinitialiser</button>
+<div class="list">
+  <h3 id="t-import-title"></h3>
+  <p style="font-size:11px;color:#94A3B8;margin:6px 0" id="t-import-desc">Collez 1 adresse par ligne. Pour les 145 : cherchez "145 addresses Craig Wright liar" et collez-les ici.</p>
+  <textarea id="importArea" placeholder="Collez vos 600+ ici...&#10;1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"></textarea>
+  <button class="btn btn-import" id="t-import-btn" onclick="importList()">Importer + Verifier + Sauvegarder</button>
+  <button class="btn btn-import" id="t-clear-import" onclick="clearImport()" style="background:transparent;border:1px solid #334155">Effacer importee</button>
+  <div id="importResult" style="font-size:11px;margin-top:8px;color:#34D399"></div>
+</div>
+<div class="list">
+  <h3 id="t-list-title"></h3>
+  <div id="listView" style="max-height:320px;overflow:auto"></div>
+</div>
+<div class="toast" id="toast">WIF Copie</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<script>
+const I18N = {
+  fr: {dir:'ltr', badge:'EARLY ERA - Liste Elargie Verifiee', subtitle:'Enregistre + Alerte + Continue - Ne s\'arrete jamais sur un trouve', time:'Temps', per:'Par Seconde', tries:'Tentatives', priv:'Cle Privee - Private Key (HEX)', wif:'Cle Privee - WIF', copy:'Copier', addr:'Adresse Legacy - Electrum (1...)', segwit:'Adresse SegWit - bc1q...', waiting:'En attente', notfound:'En recherche...', found:'TROUVE ! Enregistre + Continue...', start:'Lancer la Recherche', stop:'Arreter la Recherche', test:'🧪 TEST - Priv=1', reset:'Reinitialiser', export:'📋 Copier Toutes les Resultats', foundNote:'Enregistre + Alerte sonore + Continue. Ne s\'efface que sur Reset + Confirmer.', importTitle:'📥 ', importDesc:'Collez 1 adresse par ligne. Pour les 145 : cherchez "145 addresses Craig Wright liar" et collez-les ici.', importBtn:'Importer + Verifier + Sauvegarder', clearImport:'Effacer importee', listTitle:'📋 Liste active - Satoshi + Early Era + Rich', copied:'WIF Copie', copiedPriv:'PRIV Copie', copiedAll:'Toutes les resultats copies !', foundTitle:'🎉 TROUVE - ', copyWifBtn:'Copier WIF', copyPrivBtn:'Copier PRIV'},
+  en: {dir:'ltr', badge:'', subtitle:'', time:'Time', per:'Per Second', tries:'Attempts', priv:'Private Key (HEX)', wif:'Private Key - WIF', copy:'Copy', addr:'Legacy Address - Electrum (1...)', segwit:'SegWit Address - bc1q...', waiting:'Waiting', notfound:'Searching...', found:'FOUND ! Saved + Continue...', start:'Start Search', stop:'Stop Search', test:'🧪 TEST - Priv=1', reset:'Reset', export:'📋 Copy All Results', foundNote:'Save + Sound Alert + Continue. Erased only on Reset + Confirm.', importTitle:'', importDesc:'Paste 1 address per line. For the 145: search "145 addresses Craig Wright liar" and paste them here.', importBtn:'Import + Verify + Save', clearImport:'Clear imported', listTitle:'📋 Active List - Satoshi + Early Era + Rich', copied:'WIF Copied', copiedPriv:'PRIV Copied', copiedAll:'All results copied !', foundTitle:'🎉 FOUND - ', copyWifBtn:'Copy WIF', copyPrivBtn:'Copy PRIV'},
+  es: {dir:'ltr', badge:'', subtitle:'', time:'Tiempo', per:'Por Segundo', tries:'Intentos', priv:'Clave Privada (HEX)', wif:'Clave Privada - WIF', copy:'Copiar', addr:'Direccion Legacy - Electrum (1...)', segwit:'Direccion SegWit - bc1q...', waiting:'Esperando', notfound:'Buscando...', found:'ENCONTRADO ! Guardado + Continua...', start:'Iniciar Busqueda', stop:'Detener Busqueda', test:'🧪 TEST - Priv=1', reset:'Restablecer', export:'📋 Copiar Todos los Resultados', foundNote:'Guarda + Alerta sonora + Continua. Solo se borra con Reset + Confirmar.', importTitle:'', importDesc:'Pega 1 direccion por linea. Para las 145: busca "145 addresses Craig Wright liar" y pegalas aqui.', importBtn:'Importar + Verificar + Guardar', clearImport:'Borrar importada', listTitle:'📋 Lista activa - Satoshi + Early Era + Rich', copied:'WIF Copiado', copiedPriv:'PRIV Copiado', copiedAll:'Todos los resultados copiados !', foundTitle:'🎉 ENCONTRADO - ', copyWifBtn:'Copiar WIF', copyPrivBtn:'Copiar PRIV'},
+  ar: {dir:'rtl', badge:'', subtitle:'تسجيل + تنبيه + مواصلة - لا تتوقف أبداً عند العثور', time:'الوقت', per:'في الثانية', tries:'محاولات', priv:'المفتاح الخاص (HEX)', wif:'المفتاح الخاص - WIF', copy:'نسخ', addr:'العنوان Legacy - Electrum (1...)', segwit:'العنوان SegWit - bc1q...', waiting:'بانتظار', notfound:'جار البحث...', found:'تم العثور ! سُجل + تكمل...', start:'انطلاق البحث', stop:'ايقاف البحث', test:'🧪 اختبار - Priv=1', reset:'تصفير', export:'📋 نسخ كل النتائج', foundNote:'تسجيل + تنبيه صوتي + مواصلة. لا يُمسح إلا بالتصفير + تأكيد.', importTitle:'', importDesc:'الصق عنواناً في كل سطر. للـ 145: ابحث عن "145 addresses Craig Wright liar" والصقهم هنا.', importBtn:'استيراد + تحقق + حفظ', clearImport:'مسح المستوردة', listTitle:'📋 القائمة النشطة - ساتوشي + الحقبة الأولى + الأغنياء', copied:'تم نسخ WIF', copiedPriv:'تم نسخ PRIV', copiedAll:'تم نسخ كل النتائج !', foundTitle:'🎉 تم العثور - ', copyWifBtn:'نسخ WIF', copyPrivBtn:'نسخ PRIV'}
+};
+let curLang='fr';
+function setLang(lang, el){
+  curLang=lang;
+  document.querySelectorAll('.lang-bar button').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  const t=I18N[lang];
+  document.documentElement.lang=lang; document.documentElement.dir=t.dir; document.body.style.direction=t.dir;
+  document.getElementById('t-badge').textContent=t.badge;
+  document.getElementById('t-subtitle').textContent=t.subtitle;
+  document.getElementById('t-time').textContent=t.time;
+  document.getElementById('t-per').textContent=t.per;
+  document.getElementById('t-tries').textContent=t.tries;
+  document.getElementById('t-priv').textContent=t.priv;
+  document.getElementById('t-wif').textContent=t.wif;
+  document.getElementById('t-copy').textContent=t.copy;
+  document.getElementById('t-addr').textContent=t.addr;
+  document.getElementById('t-segwit').textContent=t.segwit;
+  document.getElementById('t-export').textContent=t.export;
+  document.getElementById('t-found-note').textContent=t.foundNote;
+  document.getElementById('t-import-title').textContent=t.importTitle;
+  document.getElementById('t-import-desc').textContent=t.importDesc;
+  document.getElementById('t-import-btn').textContent=t.importBtn;
+  document.getElementById('t-clear-import').textContent=t.clearImport;
+  document.getElementById('t-list-title').textContent=t.listTitle;
+  document.getElementById('t-reset').textContent=t.reset;
+  document.getElementById('btnTest').textContent=t.test;
+  const btn=document.getElementById('btn');
+  btn.textContent = running ? t.stop : t.start;
+  renderFound(); rebuildList();
+}
+// ===== PLUS GRANDE LISTE VERIFIEE - SATOSHI + EARLY ERA + RICH =====
+const BASE_LIST = [
+"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+"12c6DSiU4Rq3P4ZxziKxzrL5LmMBrzjrJX",
+"12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+"1HLoD9E4SDFFPDiYfNYnkBLQ85Y51J3Zb1",
+"1LqKzBmdLGfEmvQPvzRQYBsb1VuBLFMeJ8",
+"1Q9oY6c8T3KyjzrT7NVgx6qcoPXc3fU1R1",
+"15sxzZ4QSaoiMo5KYH9ab4xQj34yeJmKgb",
+"1HLvaTs3zR3oev9ya7Pzp3GB9Gqfg6XYJT",
+"1P9fAFAsSLRmMu2P7wZ5CXDPRfLSWTy9N8",
+"1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF",
+"1Ay8vMC7cyD8TgZZ6fJt8pNAnm8AbguJP",
+"",
+"",
+];
+const B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function base58Decode(s){
+  let num=0n;
+  for(let c of s){ num=num*58n+BigInt(B58.indexOf(c)); }
+  let hex=num.toString(16); if(hex.length%2) hex='0'+hex;
+  let bytes=[]; for(let i=0;i<hex.length;i+=2) bytes.push(parseInt(hex.substr(i,2),16));
+  let leading=0; for(let c of s){ if(c==='1') leading++; else break; }
+  return new Uint8Array([...Array(leading).fill(0), ...bytes]);
+}
+function isValidAddress(addr){
+  try{
+    if(!addr.startsWith('1')) return false;
+    const bytes=base58Decode(addr);
+    if(bytes.length!==25) return false;
+    const payload=bytes.slice(0,21);
+    const checksum=bytes.slice(21);
+    const h1=CryptoJS.SHA256(CryptoJS.lib.WordArray.create(payload));
+    const h2=CryptoJS.SHA256(h1);
+    const hex=h2.toString(CryptoJS.enc.Hex);
+    for(let i=0;i<4;i++){ if(parseInt(hex.substr(i*2,2),16)!==checksum[i]) return false; }
+    return true;
+  }catch(e){ return false; }
+}
+let REAL_SATOSHI = new Set();
+let importedList = [];
+function rebuildList(){
+  REAL_SATOSHI = new Set();
+  let bad=0;
+  [...BASE_LIST, ...importedList].forEach(a=>{
+    if(isValidAddress(a)) REAL_SATOSHI.add(a); else bad++;
+  });
+  document.getElementById('validStatus').textContent=' '+REAL_SATOSHI.size+'    '+BASE_LIST.length+'   '+(REAL_SATOSHI.size-BASE_LIST.length)+' '+bad;
+  const all=[...BASE_LIST.map(a=>({a,src:'BASE'})), ...importedList.map(a=>({a,src:'IMPORT'}))];
+  document.getElementById('listView').innerHTML=all.map(({a,src})=>{
+    const ok=isValidAddress(a);
+    return '<span class="s-addr '+(ok?'':'bad')+'">'+(ok?'✅ ':'❌ ')+'['+src+'] '+a+(ok?'':' - CHECKSUM FAUX')+'</span>';
+  }).join('');
+}
+function importList(){
+  const txt=document.getElementById('importArea').value;
+  const lines=txt.split(/[\n,\s]+/).map(s=>s.trim()).filter(s=>s.length>25);
+  let okCount=0, badCount=0, newOnes=[];
+  lines.forEach(a=>{
+    if(isValidAddress(a)){ okCount++; if(!BASE_LIST.includes(a) && !importedList.includes(a)) newOnes.push(a); }
+    else badCount++;
+  });
+  importedList=[...importedList, ...newOnes];
+  try{ localStorage.setItem('satoshi_imported_list', JSON.stringify(importedList)); }catch(e){}
+  rebuildList();
+  document.getElementById('importResult').textContent='Importe : '+lines.length+' - Valides : '+okCount+' - Invalides : '+badCount+' - Total : '+REAL_SATOSHI.size;
+  showToast(I18N[curLang].copiedAll);
+}
+function clearImport(){
+  if(!confirm('Effacer importee ?')) return;
+  importedList=[];
+  try{ localStorage.removeItem('satoshi_imported_list'); }catch(e){}
+  document.getElementById('importArea').value='';
+  rebuildList();
+}
+function loadImported(){
+  try{ const s=localStorage.getItem('satoshi_imported_list'); if(s) importedList=JSON.parse(s); }catch(e){}
+}
+let foundList=[];
+function renderFound(){
+  const box=document.getElementById('foundBox');
+  if(foundList.length===0){ box.style.display='none'; return; }
+  box.style.display='block';
+  const t=I18N[curLang];
+  document.getElementById('t-found-title').textContent=t.foundTitle+foundList.length;
+  document.getElementById('foundList').innerHTML=foundList.map((f,i)=>{
+    return '<div class="found-item"><b>#'+(i+1)+' - '+f.date+'</b><br>MATCH : '+f.matched+'<br>PRIV : '+f.priv+'<br>WIF : '+f.wif+'<br>LEGACY : '+f.legacy+'<br>SEGWIT : '+f.segwit+'<br><button onclick="navigator.clipboard.writeText(\''+f.wif+'\');showToast(\''+t.copied+'\')" style="background:#15803D;color:#fff;border:0;padding:6px 12px;border-radius:100px;margin-top:6px;cursor:pointer">'+t.copyWifBtn+' #'+(i+1)+'</button> <button onclick="navigator.clipboard.writeText(\''+f.priv+'\');showToast(\''+t.copiedPriv+'\')" style="background:#1E3A8A;color:#fff;border:0;padding:6px 12px;border-radius:100px;margin-top:6px;cursor:pointer">'+t.copyPrivBtn+' #'+(i+1)+'</button></div>';
+  }).join('');
+}
+function loadFound(){
+  try{ const s=localStorage.getItem('satoshi_found_v2'); if(s){ foundList=JSON.parse(s); renderFound(); } }catch(e){}
+}
+function saveFoundToStorage(){ try{ localStorage.setItem('satoshi_found_v2', JSON.stringify(foundList)); }catch(e){} }
+function exportFound(){
+  if(foundList.length===0) return;
+  const txt=foundList.map((f,i)=>'#'+(i+1)+' '+f.date+'\nMATCH: '+f.matched+'\nPRIV: '+f.priv+'\nWIF: '+f.wif+'\nLEGACY: '+f.legacy+'\nSEGWIT: '+f.segwit+'\n---').join('\n');
+  navigator.clipboard.writeText(txt).then(()=>showToast(I18N[curLang].copiedAll));
+}
+let tries=0, displayTries=0, running=false, startTime=0, lastWif="", lastPriv="", lastLegacy="", lastSegwit="";
+const P=BigInt('0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F');
+const G={x:BigInt('0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798'), y:BigInt('0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8')};
+function mod(a,m){ let r=a%m; return r>=0n?r:m+r; }
+function inv(a,m){ let lm=1n,hm=0n,low=mod(a,m),high=m; while(low>1n){let r=high/low; let nm=hm-lm*r; let nw=high-low*r; hm=lm;lm=nm;high=low;low=nw;} return mod(lm,m); }
+function addPoint(p,q){ if(!p) return q; if(!q) return p; let lam; if(p.x===q.x && p.y===q.y){ lam=mod((3n*p.x*p.x)*inv(2n*p.y,P),P); } else { lam=mod((q.y-p.y)*inv(q.x-p.x,P),P); } let xr=mod(lam*lam-p.x-q.x,P); let yr=mod(lam*(p.x-xr)-p.y,P); return {x:xr,y:yr}; }
+function mulPoint(k,pt){ let res=null,add=pt; while(k>0n){ if(k&1n) res=addPoint(res,add); add=addPoint(add,add); k>>=1n; } return res; }
+function bytesToHex(b){ return Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function hexToBytes(hex){ const b=[]; for(let i=0;i<hex.length;i+=2) b.push(parseInt(hex.substr(i,2),16)); return new Uint8Array(b); }
+function sha256Hex(hexStr){ return CryptoJS.SHA256(CryptoJS.enc.Hex.parse(hexStr)).toString(CryptoJS.enc.Hex); }
+function ripemd160Hex(hexStr){ return CryptoJS.RIPEMD160(CryptoJS.enc.Hex.parse(hexStr)).toString(CryptoJS.enc.Hex); }
+function base58Encode(bytes){ let num=BigInt('0x'+bytesToHex(bytes)); let out=""; while(num>0n){let r=num%58n;num=num/58n;out=B58[Number(r)]+out;} for(let i=0;i<bytes.length && bytes[i]===0;i++) out="1"+out; return out; }
+const BECH="qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+function bech32Polymod(vals){ const GEN=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3]; let chk=1; for(let v of vals){let b=chk>>25; chk=((chk&0x1ffffff)<<5)^v; for(let i=0;i<5;i++) if((b>>i)&1) chk^=GEN[i];} return chk; }
+function bech32HrpExpand(hrp){let r=[]; for(let c of hrp) r.push(c.charCodeAt(0)>>5); r.push(0); for(let c of hrp) r.push(c.charCodeAt(0)&31); return r;}
+function convertBits(data,from,to,pad){ let acc=0,bits=0,ret=[],maxv=(1<<to)-1; for(let v of data){acc=(acc<<from)|v; bits+=from; while(bits>=to){bits-=to; ret.push((acc>>bits)&maxv);} } if(pad){ if(bits>0) ret.push((acc<<(to-bits))&maxv); } return ret; }
+function bech32Encode(hrp,data){ const vals=[...bech32HrpExpand(hrp), ...data, 0,0,0,0,0,0]; const m=bech32Polymod(vals)^1; let chk=[]; for(let i=0;i<6;i++) chk.push((m>>((5-i)*5))&31); return hrp+'1'+[...data,...chk].map(i=>BECH[i]).join(''); }
+window.onload=function(){
+  loadImported(); rebuildList(); loadFound();
+  if(typeof CryptoJS!=='undefined'){ document.getElementById('libStatus').textContent='  '+REAL_SATOSHI.size+' adresses'; document.getElementById('libStatus').style.color='#34D399'; }
+};
+let curPriv=0n, curPoint=null;
+function initFast(start){
+  if(start!==undefined){ curPriv=start; curPoint=mulPoint(curPriv, G); return; }
+  const b=new Uint8Array(32); crypto.getRandomValues(b);
+  curPriv=BigInt('0x'+bytesToHex(b));
+  curPoint=mulPoint(curPriv, G);
+}
+// ===== CONFIRME : ENREGISTRE + ALERTE + CONTINUE - JAMAIS STOP =====
+function saveFound(privHex,wif,legacy,segwit,matched){
+  const entry={priv:privHex,wif,legacy,segwit,matched,date:new Date().toLocaleString()};
+  foundList.push(entry);
+  saveFoundToStorage();
+  renderFound();
+  showToast(I18N[curLang].found);
+  try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); o.connect(ctx.destination); o.frequency.value=880; o.start(); setTimeout(()=>o.stop(),700); }catch(e){}
+  const r=document.getElementById('result');
+  r.textContent=I18N[curLang].found; r.className="status found";
+  // PAS DE running=false ICI - DONC CA CONTINUE
+}
+function oneFastTry(){
+  const pubHex=(curPoint.y%2n===0n?'02':'03')+curPoint.x.toString(16).padStart(64,'0');
+  const hash160=ripemd160Hex(sha256Hex(pubHex));
+  const payload="00"+hash160;
+  const lc2=sha256Hex(sha256Hex(payload));
+  const legacy=base58Encode(hexToBytes(payload+lc2.slice(0,8)));
+  const segwit=bech32Encode('bc',[0,...convertBits(hexToBytes(hash160),8,5,true)]);
+  tries++;
+  let matched=null;
+  if(REAL_SATOSHI.has(legacy)) matched=legacy;
+  if(matched || tries%500===0){
+    const privHex=curPriv.toString(16).padStart(64,'0');
+    const ext="80"+privHex+"01";
+    const c2=sha256Hex(sha256Hex(ext));
+    const wif=base58Encode(hexToBytes(ext+c2.slice(0,8)));
+    lastWif=wif; lastPriv=privHex; lastLegacy=legacy; lastSegwit=segwit;
+    if(matched) saveFound(privHex,wif,legacy,segwit,matched);
+  } else { lastSegwit=segwit; lastLegacy=legacy; }
+  curPriv = curPriv + 1n;
+  curPoint = addPoint(curPoint, G);
+}
+function startLoop(){
+  const calcLoop=()=>{
+    if(!running) return;
+    for(let i=0;i<1000;i++){ if(!running) break; oneFastTry(); }
+    setTimeout(calcLoop,0);
+  };
+  calcLoop();
+  const displayLoop=()=>{
+    if(!running && displayTries>=tries) return;
+    const diff = tries - displayTries;
+    if(diff>0){ const step = Math.max(1, Math.ceil(diff*0.15)); displayTries += step; if(displayTries>tries) displayTries=tries; }
+    document.getElementById('tries').textContent=Math.floor(displayTries).toLocaleString();
+    const sec=Math.floor((Date.now()-startTime)/1000)||1;
+    document.getElementById('time').textContent=sec+"s";
+    document.getElementById('perSec').textContent=Math.floor(tries/sec).toLocaleString();
+    document.getElementById('bar').style.width=(Math.min(100,(tries%1000)/10))+"%";
+    if(lastPriv){
+      document.getElementById('priv').textContent=lastPriv;
+      document.getElementById('wif').textContent=lastWif;
+      document.getElementById('addr').textContent=lastLegacy;
+      document.getElementById('segwit').textContent=lastSegwit;
+    }
+    if(running) requestAnimationFrame(displayLoop);
+  };
+  requestAnimationFrame(displayLoop);
+}
+function toggle(){
+  const btn=document.getElementById('btn');
+  const t=I18N[curLang];
+  if(!running){
+    running=true; startTime=Date.now(); initFast();
+    btn.textContent=t.stop; btn.classList.add('running');
+    document.getElementById('result').textContent=t.notfound;
+    startLoop();
+  } else {
+    running=false; btn.textContent=t.start; btn.classList.remove('running');
+    displayTries=tries; document.getElementById('tries').textContent=tries.toLocaleString();
+  }
+}
+function testFacile(){
+  if(running){ running=false; setTimeout(testFacile,100); return; }
+  const testAddr="1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH";
+  if(!REAL_SATOSHI.has(testAddr)){ REAL_SATOSHI.add(testAddr); }
+  running=true; startTime=Date.now(); tries=0; displayTries=0;
+  initFast(1n);
+  const btn=document.getElementById('btn');
+  btn.textContent=I18N[curLang].stop; btn.classList.add('running');
+  startLoop();
+  showToast('Test : Priv=1');
+}
+function resetAll(){
+  if(foundList.length>0){
+    if(!confirm('⚠️ Effacer TOUT ?\n'+foundList.length+' resultat(s) vont etre supprimes.\nAvez-vous copie vos WIF ?')) return;
+  }
+  running=false; tries=0; displayTries=0; lastWif=""; lastPriv=""; foundList=[];
+  try{ localStorage.removeItem('satoshi_found_v2'); }catch(e){}
+  document.getElementById('foundBox').style.display='none';
+  document.getElementById('foundList').innerHTML='';
+  document.getElementById('tries').textContent="0";
+  document.getElementById('perSec').textContent="0";
+  document.getElementById('time').textContent="0s";
+  document.getElementById('priv').textContent='--';
+  document.getElementById('wif').textContent="--";
+  document.getElementById('addr').textContent="--";
+  document.getElementById('segwit').textContent="--";
+  document.getElementById('result').textContent=I18N[curLang].waiting;
+  const btn=document.getElementById('btn');
+  btn.textContent=I18N[curLang].start; btn.classList.remove('running');
+}
+let toastTimer=null;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+function copyWif(){
+  if(!lastWif) return;
+  navigator.clipboard.writeText(lastWif).then(()=>{ showToast(I18N[curLang].copied); });
+}
+</script>
+</body>
+</html>
