@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>مركز التعدين - متعدد الجلسات</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  <script src="https://unpkg.com/@dashincubator/secp256k1@1.7.1/secp256k1.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+    body{background:#0b0b0b;color:#e0e0e0;min-height:100vh;padding:16px}
+    .container{max-width:520px;margin:0 auto}
+    .header{text-align:center;margin-bottom:16px}
+    .header h1{color:#f0b90b;font-size:1.45rem}
+    .header p{color:#777;font-size:0.88rem;margin-top:4px}
+    .lang-switch{display:flex;justify-content:center;gap:8px;margin-top:10px}
+    .lang-btn{padding:6px 12px;border:1px solid #333;border-radius:8px;background:#1a1a1a;color:#aaa;font-size:0.85rem;cursor:pointer}
+    .lang-btn.active{background:#f0b90b;color:#000;border-color:#f0b90b;font-weight:700}
+    .tabs{display:flex;gap:6px;margin-bottom:14px}
+    .tab{flex:1;padding:11px;text-align:center;background:#1a1a1a;border-radius:10px;cursor:pointer;font-weight:600;font-size:0.92rem;border:1px solid #2a2a2a}
+    .tab.active{background:#f0b90b;color:#000;border-color:#f0b90b}
+    .card{background:#161616;border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid #2a2a2a}
+    .puzzle-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .btc-amount{font-size:1.3rem;font-weight:700;color:#f0b90b}
+    .puzzle-num{background:#f0b90b;color:#000;padding:5px 14px;border-radius:20px;font-weight:700}
+    .address-box{background:#0f0f0f;border:1px solid #333;border-radius:12px;padding:12px;font-family:monospace;font-size:0.82rem;word-break:break-all;direction:ltr;text-align:left;color:#ccc;margin:10px 0;min-height:46px}
+    .range-info{font-size:0.84rem;color:#888}
+    select,input[type=text]{width:100%;padding:12px;background:#111;border:1px solid #333;border-radius:10px;color:#fff;font-size:1rem;margin-bottom:12px}
+    .slider-header{display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.9rem}
+    .slider-value{color:#f0b90b;font-weight:700}
+    input[type=range]{width:100%;height:8px;-webkit-appearance:none;background:#333;border-radius:10px;outline:none}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;background:#f0b90b;border-radius:50%;cursor:pointer}
+    .mode-buttons{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+    .mode-btn{flex:1;min-width:90px;padding:11px 8px;border:none;border-radius:12px;font-size:0.93rem;font-weight:600;cursor:pointer;background:#2a2a2a;color:#aaa}
+    .mode-btn.active{background:#f0b90b;color:#000}
+    .controls{display:flex;gap:10px}
+    .btn{flex:1;padding:13px;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer}
+    .btn-start{background:#f0b90b;color:#000}
+    .btn-stop{background:#e74c3c;color:#fff}
+    .btn-secondary{background:#2a2a2a;color:#ddd}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .status{margin-top:14px;padding:12px;background:#111;border-radius:10px;font-size:0.9rem}
+    .status-line{display:flex;justify-content:space-between;margin:5px 0}
+    .key-display{font-family:monospace;direction:ltr;text-align:left;word-break:break-all;color:#f0b90b;font-size:0.76rem;margin-top:8px}
+    .found-box{background:linear-gradient(135deg,#1a3a1a,#0d2a0d);border:2px solid #2ecc71;border-radius:16px;padding:16px;margin-top:14px;display:none}
+    .found-box h3{color:#2ecc71;margin-bottom:10px;text-align:center}
+    .found-key{background:#0a1a0a;padding:11px;border-radius:10px;font-family:monospace;font-size:0.78rem;word-break:break-all;direction:ltr;text-align:left;margin:7px 0;color:#2ecc71}
+    .session-item,.found-item{background:#111;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #2a2a2a;font-size:0.88rem}
+    .session-item.active-session{border-color:#f0b90b}
+    .session-actions{display:flex;gap:8px;margin-top:8px}
+    .session-actions button{flex:1;padding:8px;border:none;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer}
+    .badge{display:inline-block;padding:3px 8px;border-radius:6px;font-size:0.75rem;font-weight:700}
+    .badge-running{background:#1a3a1a;color:#2ecc71}
+    .badge-stopped{background:#3a2a1a;color:#f39c12}
+    .badge-found{background:#1a2a3a;color:#3498db}
+    .empty{text-align:center;color:#666;padding:20px;font-size:0.9rem}
+    .note{font-size:0.76rem;color:#555;text-align:center;margin-top:16px;line-height:1.5}
+    .hidden{display:none !important}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 id="title">مركز التعدين</h1>
+      <p id="subtitle">متعدد الجلسات + لوحة المفاتيح المكتشفة</p>
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="ar">العربية</button>
+        <button class="lang-btn" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="fr">Français</button>
+      </div>
+    </div>
+
+    <!-- التبويبات -->
+    <div class="tabs">
+      <div class="tab active" data-tab="search" id="tabSearch">البحث</div>
+      <div class="tab" data-tab="sessions" id="tabSessions">الجلسات</div>
+      <div class="tab" data-tab="found" id="tabFound">المفاتيح</div>
+    </div>
+
+    <!-- تبويب البحث -->
+    <div id="panelSearch">
+      <div class="card">
+        <label id="lblPuzzle" style="display:block;margin-bottom:8px;color:#aaa">اختر اللغز:</label>
+        <select id="puzzleSelect">
+          <option value="71" selected>#71 - 7.10 BTC</option>
+          <option value="72">#72 - 7.20 BTC</option>
+          <option value="73">#73 - 7.30 BTC</option>
+          <option value="74">#74 - 7.40 BTC</option>
+          <option value="121">#121 - 12.10 BTC</option>
+          <option value="159">#159 - 15.90 BTC</option>
+          <option value="160">#160 - 16.00 BTC</option>
+        </select>
+
+        <div class="puzzle-info">
+          <div class="btc-amount" id="btcAmount">BTC 7.10</div>
+          <div class="puzzle-num" id="puzzleNum">#71</div>
+        </div>
+
+        <div class="address-box" id="addressBox">جاري التحضير...</div>
+        <div class="range-info"><span id="lblRange">نطاق المفاتيح:</span> <span id="rangeText">—</span></div>
+      </div>
+
+      <div class="card">
+        <div class="slider-header">
+          <span id="lblStartPos">موقع بداية البحث</span>
+          <span class="slider-value" id="sliderValue">0.0000%</span>
+        </div>
+        <input type="range" id="positionSlider" min="0" max="100" step="0.0001" value="0">
+
+        <div class="mode-buttons">
+          <button class="mode-btn active" id="mode-sequential">تسلسلي</button>
+          <button class="mode-btn" id="mode-random">عشوائي</button>
+          <button class="mode-btn" id="mode-kangaroo">كنغر</button>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-start" id="startBtn">بدء بحث جديد</button>
+          <button class="btn btn-stop" id="stopBtn" disabled>إيقاف</button>
+        </div>
+
+        <div class="status">
+          <div class="status-line"><span id="lblStatus">الحالة:</span><span id="statusText">جاهز</span></div>
+          <div class="status-line"><span id="lblSpeed">السرعة:</span><span id="speedText">0 مفتاح/ث</span></div>
+          <div class="status-line"><span id="lblChecked">تم فحص:</span><span id="checkedText">0</span></div>
+          <div class="status-line"><span>الجلسة:</span><span id="sessionIdText" style="font-size:0.75rem;color:#888">—</span></div>
+          <div class="key-display" id="currentKey">—</div>
+        </div>
+
+        <div class="found-box" id="foundBox">
+          <h3 id="foundTitle">🎉 تم العثور على المفتاح!</h3>
+          <div style="font-size:0.85rem;color:#aaa;margin-bottom:6px">Private Key (HEX):</div>
+          <div class="found-key" id="foundHex"></div>
+          <div style="font-size:0.85rem;color:#aaa;margin:10px 0 6px">WIF:</div>
+          <div class="found-key" id="foundWif"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- تبويب الجلسات -->
+    <div id="panelSessions" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong id="lblSessions">الجلسات النشطة</strong>
+          <button class="btn btn-secondary" id="refreshSessions" style="padding:8px 14px;font-size:0.85rem">تحديث</button>
+        </div>
+        <div id="sessionsList">
+          <div class="empty" id="noSessions">لا توجد جلسات حالياً</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- تبويب المفاتيح المكتشفة -->
+    <div id="panelFound" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong id="lblFoundKeys">المفاتيح المكتشفة</strong>
+          <button class="btn btn-secondary" id="refreshFound" style="padding:8px 14px;font-size:0.85rem">تحديث</button>
+        </div>
+        <div id="foundList">
+          <div class="empty" id="noFound">لم يتم اكتشاف أي مفتاح بعد</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="note" id="noteText">
+      يمكنك فتح عدة تبويبات لتشغيل أكثر من بحث في نفس الوقت. كل التقدم يُحفظ في Upstash.
+    </p>
+  </div>
+
+  <script>
+    const API_BASE = "";
+
+    const TRANSLATIONS = {
+      ar: {
+        title: "مركز التعدين",
+        subtitle: "متعدد الجلسات + لوحة المفاتيح المكتشفة",
+        tabSearch: "البحث",
+        tabSessions: "الجلسات",
+        tabFound: "المفاتيح",
+        lblPuzzle: "اختر اللغز:",
+        lblRange: "نطاق المفاتيح:",
+        lblStartPos: "موقع بداية البحث",
+        modeSeq: "تسلسلي",
+        modeRand: "عشوائي",
+        modeKang: "كنغر",
+        start: "بدء بحث جديد",
+        stop: "إيقاف",
+        lblStatus: "الحالة:",
+        lblSpeed: "السرعة:",
+        lblChecked: "تم فحص:",
+        statusReady: "جاهز",
+        statusSearching: "جاري البحث...",
+        statusStopped: "متوقف",
+        statusEnd: "انتهى النطاق",
+        statusFound: "🎉 تم العثور على المفتاح!",
+        foundTitle: "🎉 تم العثور على المفتاح!",
+        lblSessions: "الجلسات النشطة",
+        lblFoundKeys: "المفاتيح المكتشفة",
+        noSessions: "لا توجد جلسات حالياً",
+        noFound: "لم يتم اكتشاف أي مفتاح بعد",
+        note: "يمكنك فتح عدة تبويبات لتشغيل أكثر من بحث في نفس الوقت. كل التقدم يُحفظ في Upstash.",
+        speedUnit: " مفتاح/ث",
+        resume: "استئناف",
+        delete: "حذف",
+        running: "يعمل",
+        stopped: "متوقف",
+        found: "مكتشف"
+      },
+      en: {
+        title: "Mining Center",
+        subtitle: "Multi-Sessions + Found Keys Dashboard",
+        tabSearch: "Search",
+        tabSessions: "Sessions",
+        tabFound: "Found Keys",
+        lblPuzzle: "Select Puzzle:",
+        lblRange: "Key Range:",
+        lblStartPos: "Search Start Position",
+        modeSeq: "Sequential",
+        modeRand: "Random",
+        modeKang: "Kangaroo",
+        start: "Start New Search",
+        stop: "Stop",
+        lblStatus: "Status:",
+        lblSpeed: "Speed:",
+        lblChecked: "Checked:",
+        statusReady: "Ready",
+        statusSearching: "Searching...",
+        statusStopped: "Stopped",
+        statusEnd: "Range ended",
+        statusFound: "🎉 Key Found!",
+        foundTitle: "🎉 Private Key Found!",
+        lblSessions: "Active Sessions",
+        lblFoundKeys: "Found Keys",
+        noSessions: "No sessions yet",
+        noFound: "No keys found yet",
+        note: "You can open multiple tabs to run more than one search at the same time. All progress is saved to Upstash.",
+        speedUnit: " keys/s",
+        resume: "Resume",
+        delete: "Delete",
+        running: "Running",
+        stopped: "Stopped",
+        found: "Found"
+      },
+      fr: {
+        title: "Centre de Minage",
+        subtitle: "Multi-Sessions + Tableau des clés trouvées",
+        tabSearch: "Recherche",
+        tabSessions: "Sessions",
+        tabFound: "Clés trouvées",
+        lblPuzzle: "Choisir le puzzle :",
+        lblRange: "Plage de clés :",
+        lblStartPos: "Position de départ",
+        modeSeq: "Séquentiel",
+        modeRand: "Aléatoire",
+        modeKang: "Kangourou",
+        start: "Nouvelle recherche",
+        stop: "Arrêter",
+        lblStatus: "État :",
+        lblSpeed: "Vitesse :",
+        lblChecked: "Vérifié :",
+        statusReady: "Prêt",
+        statusSearching: "Recherche...",
+        statusStopped: "Arrêté",
+        statusEnd: "Plage terminée",
+        statusFound: "🎉 Clé trouvée !",
+        foundTitle: "🎉 Clé privée trouvée !",
+        lblSessions: "Sessions actives",
+        lblFoundKeys: "Clés trouvées",
+        noSessions: "Aucune session",
+        noFound: "Aucune clé trouvée",
+        note: "Vous pouvez ouvrir plusieurs onglets pour lancer plusieurs recherches en même temps. Tout est sauvegardé sur Upstash.",
+        speedUnit: " clés/s",
+        resume: "Reprendre",
+        delete: "Supprimer",
+        running: "En cours",
+        stopped: "Arrêté",
+        found: "Trouvée"
+      }
+    };
+
+    let currentLang = "ar";
+    let currentPuzzle = 71;
+    let targetAddress = "";
+    let startRange = 0n;
+    let endRange = 0n;
+    let currentKey = 0n;
+    let isRunning = false;
+    let checked = 0;
+    let startTime = 0;
+    let mode = "sequential";
+    let rafId = null;
+    let lastSaveTime = 0;
+    let currentSessionId = null;
+
+    const PUZZLES = {
+      71:  { address: "1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXU", btc: "7.10" },
+      72:  { address: "1JTK7s9YVYywfm5XUH7RNhHJH1LshCaRFR", btc: "7.20" },
+      73:  { address: "12VVRNPi4SJqUTsp6FmqDqY5sGosDtysn4", btc: "7.30" },
+      74:  { address: "1FWGcVDK3JGzCC3WtkYetULPszMaK2Jksv", btc: "7.40" },
+      121: { address: "1GDSuiThEV64c166LUFC9uDcVdGjqkxKyh", btc: "12.10" },
+      159: { address: "14u4nA5sugaswb6SZgn5av2vuChdMnD9E5", btc: "15.90" },
+      160: { address: "1NBC8uXJy1GiJ6drkiZa1WuKn41etQFEN", btc: "16.00" }
+    };
+
+    // ========== أدوات ==========
+    function generateSessionId() {
+      return 'sess_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function hexToBytes(hex) {
+      const bytes = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return bytes;
+    }
+
+    const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    function base58Encode(bytes) {
+      const digits = [0];
+      for (let i = 0; i < bytes.length; i++) {
+        let carry = bytes[i];
+        for (let j = 0; j < digits.length; j++) {
+          carry += digits[j] << 8;
+          digits[j] = carry % 58;
+          carry = (carry / 58) | 0;
+        }
+        while (carry > 0) {
+          digits.push(carry % 58);
+          carry = (carry / 58) | 0;
+        }
+      }
+      let str = '';
+      for (let k = 0; bytes[k] === 0 && k < bytes.length - 1; k++) str += '1';
+      for (let q = digits.length - 1; q >= 0; q--) str += ALPHABET[digits[q]];
+      return str;
+    }
+
+    function privateKeyToAddress(privBigInt) {
+      try {
+        let hex = privBigInt.toString(16).padStart(64, '0');
+        const privBytes = hexToBytes(hex);
+        const pubKey = nobleSecp256k1.getPublicKey(privBytes, true);
+        const sha = CryptoJS.SHA256(CryptoJS.lib.WordArray.create(pubKey));
+        const ripemd = CryptoJS.RIPEMD160(sha);
+        const hash160 = hexToBytes(ripemd.toString(CryptoJS.enc.Hex));
+        const payload = new Uint8Array(21);
+        payload[0] = 0x00;
+        payload.set(hash160, 1);
+        const checksumFull = CryptoJS.SHA256(CryptoJS.SHA256(CryptoJS.lib.WordArray.create(payload)));
+        const checksum = hexToBytes(checksumFull.toString(CryptoJS.enc.Hex).substr(0, 8));
+        const full = new Uint8Array(25);
+        full.set(payload);
+        full.set(checksum, 21);
+        return base58Encode(full);
+      } catch (e) { return null; }
+    }
+
+    function privateKeyToWIF(privBigInt) {
+      let hex = privBigInt.toString(16).padStart(64, '0');
+      const privBytes = hexToBytes(hex);
+      const payload = new Uint8Array(34);
+      payload[0] = 0x80;
+      payload.set(privBytes, 1);
+      payload[33] = 0x01;
+      const checksumFull = CryptoJS.SHA256(CryptoJS.SHA256(CryptoJS.lib.WordArray.create(payload)));
+      const checksum = hexToBytes(checksumFull.toString(CryptoJS.enc.Hex).substr(0, 8));
+      const full = new Uint8Array(38);
+      full.set(payload);
+      full.set(checksum, 34);
+      return base58Encode(full);
+    }
+
+    // ========== API ==========
+    async function saveProgress(status = "running") {
+      if (!currentSessionId) return;
+      try {
+        await fetch(API_BASE + "/api/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: currentSessionId,
+            puzzle: currentPuzzle,
+            mode,
+            currentKey: currentKey.toString(),
+            checked,
+            status,
+            address: targetAddress,
+            startPercent: parseFloat(document.getElementById("positionSlider").value)
+          })
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    async function saveFound(hex, wif) {
+      try {
+        await fetch(API_BASE + "/api/found", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: currentSessionId,
+            puzzle: currentPuzzle,
+            privateKeyHex: hex,
+            wif,
+            address: targetAddress
+          })
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    async function loadSessions() {
+      try {
+        const res = await fetch(API_BASE + "/api/sessions");
+        return await res.json();
+      } catch (e) { return []; }
+    }
+
+    async function loadFoundKeys() {
+      try {
+        const res = await fetch(API_BASE + "/api/found-list");
+        return await res.json();
+      } catch (e) { return []; }
+    }
+
+    async function deleteSession(sessionId) {
+      try {
+        await fetch(API_BASE + "/api/progress", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId })
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    // ========== واجهة ==========
+    function setLanguage(lang) {
+      currentLang = lang;
+      const t = TRANSLATIONS[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("title").textContent = t.title;
+      document.getElementById("subtitle").textContent = t.subtitle;
+      document.getElementById("tabSearch").textContent = t.tabSearch;
+      document.getElementById("tabSessions").textContent = t.tabSessions;
+      document.getElementById("tabFound").textContent = t.tabFound;
+      document.getElementById("lblPuzzle").textContent = t.lblPuzzle;
+      document.getElementById("lblRange").textContent = t.lblRange;
+      document.getElementById("lblStartPos").textContent = t.lblStartPos;
+      document.getElementById("mode-sequential").textContent = t.modeSeq;
+      document.getElementById("mode-random").textContent = t.modeRand;
+      document.getElementById("mode-kangaroo").textContent = t.modeKang;
+      document.getElementById("startBtn").textContent = t.start;
+      document.getElementById("stopBtn").textContent = t.stop;
+      document.getElementById("lblStatus").textContent = t.lblStatus;
+      document.getElementById("lblSpeed").textContent = t.lblSpeed;
+      document.getElementById("lblChecked").textContent = t.lblChecked;
+      document.getElementById("foundTitle").textContent = t.foundTitle;
+      document.getElementById("lblSessions").textContent = t.lblSessions;
+      document.getElementById("lblFoundKeys").textContent = t.lblFoundKeys;
+      document.getElementById("noteText").textContent = t.note;
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.lang === lang);
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelector(`[data-tab="${tab}"]`).classList.add("active");
+      document.getElementById("panelSearch").classList.toggle("hidden", tab !== "search");
+      document.getElementById("panelSessions").classList.toggle("hidden", tab !== "sessions");
+      document.getElementById("panelFound").classList.toggle("hidden", tab !== "found");
+      if (tab === "sessions") renderSessions();
+      if (tab === "found") renderFoundKeys();
+    }
+
+    function loadPuzzle() {
+      currentPuzzle = parseInt(document.getElementById("puzzleSelect").value);
+      const data = PUZZLES[currentPuzzle];
+      if (!data) return;
+      targetAddress = data.address;
+      startRange = 1n << BigInt(currentPuzzle - 1);
+      endRange   = (1n << BigInt(currentPuzzle)) - 1n;
+      document.getElementById("btcAmount").textContent = "BTC " + data.btc;
+      document.getElementById("puzzleNum").textContent = "#" + currentPuzzle;
+      document.getElementById("addressBox").textContent = targetAddress;
+      document.getElementById("rangeText").textContent = `2^${currentPuzzle-1} → 2^${currentPuzzle}-1`;
+      document.getElementById("foundBox").style.display = "none";
+    }
+
+    function updateSlider() {
+      const val = parseFloat(document.getElementById("positionSlider").value);
+      document.getElementById("sliderValue").textContent = val.toFixed(4) + "%";
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.querySelectorAll(".mode-btn").forEach(btn => btn.classList.remove("active"));
+      document.getElementById("mode-" + m).classList.add("active");
+    }
+
+    function getRandomJump() {
+      const maxBits = Math.max(8, Math.floor(currentPuzzle / 3));
+      const bits = Math.floor(Math.random() * maxBits) + 1;
+      return 1n << BigInt(bits);
+    }
+
+    function startSearch(fromResume = false, resumeData = null) {
+      if (isRunning) return;
+
+      if (!fromResume) {
+        currentSessionId = generateSessionId();
+        checked = 0;
+        const percent = parseFloat(document.getElementById("positionSlider").value);
+        const rangeSize = endRange - startRange + 1n;
+        const offset = (rangeSize * BigInt(Math.floor(percent * 10000))) / 1000000n;
+        if (mode === "sequential") currentKey = startRange + offset;
+        else if (mode === "random") currentKey = startRange + (BigInt(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)) % rangeSize);
+        else currentKey = startRange + offset;
+      } else if (resumeData) {
+        currentSessionId = resumeData.sessionId;
+        currentPuzzle = resumeData.puzzle;
+        document.getElementById("puzzleSelect").value = currentPuzzle;
+        loadPuzzle();
+        mode = resumeData.mode || "sequential";
+        setMode(mode);
+        currentKey = BigInt(resumeData.currentKey);
+        checked = resumeData.checked || 0;
+      }
+
+      isRunning = true;
+      startTime = performance.now();
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("stopBtn").disabled = false;
+      document.getElementById("statusText").textContent = TRANSLATIONS[currentLang].statusSearching;
+      document.getElementById("sessionIdText").textContent = currentSessionId.slice(-8);
+      document.getElementById("foundBox").style.display = "none";
+
+      saveProgress("running");
+      searchLoop();
+    }
+
+    function stopSearch() {
+      isRunning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("stopBtn").disabled = true;
+      document.getElementById("statusText").textContent = TRANSLATIONS[currentLang].statusStopped;
+      saveProgress("stopped");
+    }
+
+    function searchLoop() {
+      if (!isRunning) return;
+      const BATCH = mode === "kangaroo" ? 12 : 20;
+
+      for (let i = 0; i < BATCH; i++) {
+        if (currentKey > endRange) {
+          if (mode === "kangaroo") {
+            const rangeSize = endRange - startRange + 1n;
+            currentKey = startRange + (BigInt(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)) % rangeSize);
+          } else {
+            stopSearch();
+            document.getElementById("statusText").textContent = TRANSLATIONS[currentLang].statusEnd;
+            return;
+          }
+        }
+
+        const addr = privateKeyToAddress(currentKey);
+        checked++;
+
+        if (addr && addr === targetAddress) {
+          isRunning = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          const hex = currentKey.toString(16).padStart(64, "0");
+          const wif = privateKeyToWIF(currentKey);
+          document.getElementById("foundHex").textContent = hex;
+          document.getElementById("foundWif").textContent = wif;
+          document.getElementById("foundBox").style.display = "block";
+          document.getElementById("statusText").textContent = TRANSLATIONS[currentLang].statusFound;
+          document.getElementById("startBtn").disabled = false;
+          document.getElementById("stopBtn").disabled = true;
+          saveFound(hex, wif);
+          saveProgress("found");
+          return;
+        }
+
+        if (mode === "sequential") currentKey++;
+        else if (mode === "random") {
+          const rangeSize = endRange - startRange + 1n;
+          currentKey = startRange + (BigInt(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)) % rangeSize);
+        } else {
+          currentKey += getRandomJump();
+        }
+      }
+
+      const now = performance.now();
+      if (now - lastSaveTime > 8000) {
+        saveProgress("running");
+        lastSaveTime = now;
+      }
+
+      const elapsed = (now - startTime) / 1000;
+      const speed = elapsed > 0 ? Math.floor(checked / elapsed) : 0;
+      const t = TRANSLATIONS[currentLang];
+      document.getElementById("checkedText").textContent = checked.toLocaleString();
+      document.getElementById("speedText").textContent = speed.toLocaleString() + t.speedUnit;
+      document.getElementById("currentKey").textContent = "0x" + currentKey.toString(16);
+
+      rafId = requestAnimationFrame(searchLoop);
+    }
+
+    // ========== عرض الجلسات والمفاتيح ==========
+    async function renderSessions() {
+      const sessions = await loadSessions();
+      const list = document.getElementById("sessionsList");
+      const t = TRANSLATIONS[currentLang];
+
+      if (!sessions.length) {
+        list.innerHTML = `<div class="empty">${t.noSessions}</div>`;
+        return;
+      }
+
+      list.innerHTML = sessions.map(s => {
+        const statusClass = s.status === "running" ? "badge-running" : s.status === "found" ? "badge-found" : "badge-stopped";
+        const statusText = s.status === "running" ? t.running : s.status === "found" ? t.found : t.stopped;
+        return `
+          <div class="session-item ${s.sessionId === currentSessionId ? 'active-session' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>#${s.puzzle}</strong>
+              <span class="badge ${statusClass}">${statusText}</span>
+            </div>
+            <div style="margin-top:6px;font-size:0.82rem;color:#aaa">
+              ${s.checked?.toLocaleString() || 0} مفتاح • ${s.mode || "-"}
+            </div>
+            <div class="session-actions">
+              <button class="btn-start" onclick="resumeSession('${s.sessionId}')">${t.resume}</button>
+              <button class="btn-stop" onclick="removeSession('${s.sessionId}')">${t.delete}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function renderFoundKeys() {
+      const keys = await loadFoundKeys();
+      const list = document.getElementById("foundList");
+      const t = TRANSLATIONS[currentLang];
+
+      if (!keys.length) {
+        list.innerHTML = `<div class="empty">${t.noFound}</div>`;
+        return;
+      }
+
+      list.innerHTML = keys.map(k => `
+        <div class="found-item">
+          <div style="display:flex;justify-content:space-between">
+            <strong style="color:#f0b90b">Puzzle #${k.puzzle}</strong>
+            <span style="font-size:0.75rem;color:#666">${new Date(k.foundAt).toLocaleString()}</span>
+          </div>
+          <div style="margin-top:8px;font-family:monospace;font-size:0.78rem;word-break:break-all;direction:ltr;text-align:left;color:#2ecc71">
+            ${k.privateKeyHex}
+          </div>
+          <div style="margin-top:4px;font-family:monospace;font-size:0.75rem;word-break:break-all;direction:ltr;text-align:left;color:#aaa">
+            ${k.wif}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.resumeSession = async function(sessionId) {
+      try {
+        const res = await fetch(API_BASE + `/api/progress?sessionId=${sessionId}`);
+        const data = await res.json();
+        if (data) {
+          switchTab("search");
+          startSearch(true, data);
+        }
+      } catch (e) { alert("Error loading session"); }
+    };
+
+    window.removeSession = async function(sessionId) {
+      await deleteSession(sessionId);
+      renderSessions();
+    };
+
+    // ========== الأحداث ==========
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+    });
+    document.getElementById("puzzleSelect").addEventListener("change", loadPuzzle);
+    document.getElementById("positionSlider").addEventListener("input", updateSlider);
+    document.getElementById("mode-sequential").addEventListener("click", () => setMode("sequential"));
+    document.getElementById("mode-random").addEventListener("click", () => setMode("random"));
+    document.getElementById("mode-kangaroo").addEventListener("click", () => setMode("kangaroo"));
+    document.getElementById("startBtn").addEventListener("click", () => startSearch(false));
+    document.getElementById("stopBtn").addEventListener("click", stopSearch);
+    document.getElementById("refreshSessions").addEventListener("click", renderSessions);
+    document.getElementById("refreshFound").addEventListener("click", renderFoundKeys);
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+    });
+
+    // تشغيل أولي
+    loadPuzzle();
+    updateSlider();
+    setLanguage("ar");
+  </script>
+</body>
+</html>
